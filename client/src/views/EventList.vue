@@ -110,6 +110,11 @@
       :event="currentEvent"
       @success="handleSearch"
     />
+
+    <ProgressDialog
+      v-model="progressVisible"
+      :event="currentEvent"
+    />
   </div>
 </template>
 
@@ -119,6 +124,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search } from '@element-plus/icons-vue'
 import { eventApi } from '../api/index.js'
 import EventForm from './EventForm.vue'
+import ProgressDialog from './ProgressDialog.vue'
 
 const statusOptions = ['待跟踪', '进行中', '已结束', '无后续']
 const platformOptions = ['微博', '微信', '抖音', '知乎', '百度', '今日头条', 'B站', '小红书']
@@ -127,6 +133,7 @@ const loading = ref(false)
 const events = ref([])
 const currentEvent = ref(null)
 const formVisible = ref(false)
+const progressVisible = ref(false)
 
 const searchForm = reactive({
   keyword: '',
@@ -187,7 +194,7 @@ const openEditDialog = (row) => {
 
 const openProgressDialog = (row) => {
   currentEvent.value = row
-  ElMessage.info('进展功能即将上线')
+  progressVisible.value = true
 }
 
 const handleStatusChange = async (row, status) => {
