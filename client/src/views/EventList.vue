@@ -104,6 +104,12 @@
         @current-change="handleSearch"
       />
     </div>
+
+    <EventForm
+      v-model="formVisible"
+      :event="currentEvent"
+      @success="handleSearch"
+    />
   </div>
 </template>
 
@@ -112,6 +118,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search } from '@element-plus/icons-vue'
 import { eventApi } from '../api/index.js'
+import EventForm from './EventForm.vue'
 
 const statusOptions = ['待跟踪', '进行中', '已结束', '无后续']
 const platformOptions = ['微博', '微信', '抖音', '知乎', '百度', '今日头条', 'B站', '小红书']
@@ -119,6 +126,7 @@ const platformOptions = ['微博', '微信', '抖音', '知乎', '百度', '今�
 const loading = ref(false)
 const events = ref([])
 const currentEvent = ref(null)
+const formVisible = ref(false)
 
 const searchForm = reactive({
   keyword: '',
@@ -169,12 +177,12 @@ const handleSortChange = ({ prop, order }) => {
 
 const openCreateDialog = () => {
   currentEvent.value = null
-  ElMessage.info('新增功能即将上线')
+  formVisible.value = true
 }
 
 const openEditDialog = (row) => {
   currentEvent.value = { ...row }
-  ElMessage.info('编辑功能即将上线')
+  formVisible.value = true
 }
 
 const openProgressDialog = (row) => {
