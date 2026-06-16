@@ -1,11 +1,11 @@
 <template>
   <div id="app">
-    <h1>追牛 - 牛市追踪</h1>
-    <p>事件列表加载中...</p>
+    <EventList />
   </div>
 </template>
 
 <script setup>
+import EventList from './views/EventList.vue'
 </script>
 
 <style scoped>
