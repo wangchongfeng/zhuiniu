@@ -11,8 +11,8 @@ import EventList from './views/EventList.vue'
 <style scoped>
 #app {
   min-height: 100vh;
-  padding: 20px;
-  max-width: 1200px;
+  padding: 32px 40px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 </style>
