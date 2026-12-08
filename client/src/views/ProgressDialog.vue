@@ -1,24 +1,22 @@
 <template>
-  <n-modal
-    :show="show"
-    @update:show="$emit('update:show', $event)"
-    preset="card"
+  <el-dialog
+    :model-value="show"
+    @update:model-value="$emit('update:show', $event)"
     :title="`进展记录 — ${event?.title || ''}`"
-    :bordered="false"
-    style="width: 720px"
-    :mask-closable="true"
+    width="720px"
+    destroy-on-close
   >
-    <div class="progress-section" v-if="!loading">
-      <n-empty v-if="progresses.length === 0" description="暂无进展记录" style="padding: 32px 0" />
+    <div v-if="loading" v-loading="true" style="min-height: 100px"></div>
+    <template v-else>
+      <el-empty v-if="progresses.length === 0" description="暂无进展记录" />
 
       <div v-for="item in progresses" :key="item.id" class="progress-item">
         <div class="progress-time">{{ formatDate(item.created_at) }}</div>
         <div class="progress-content" v-html="item.content"></div>
       </div>
-    </div>
-    <n-spin v-else style="padding: 32px 0; display: flex; justify-content: center" />
+    </template>
 
-    <n-divider />
+    <el-divider />
 
     <div class="new-progress">
       <div class="section-label">新增进展</div>
@@ -37,20 +35,18 @@
       </div>
     </div>
 
-    <template #action>
-      <n-space justify="end">
-        <n-button @click="$emit('update:show', false)">关闭</n-button>
-        <n-button type="primary" :loading="submitting" @click="handleAddProgress">
-          添加进展
-        </n-button>
-      </n-space>
+    <template #footer>
+      <el-button @click="$emit('update:show', false)">关闭</el-button>
+      <el-button type="primary" :loading="submitting" @click="handleAddProgress">
+        添加进展
+      </el-button>
     </template>
-  </n-modal>
+  </el-dialog>
 </template>
 
 <script setup>
 import { ref, watch, shallowRef, onBeforeUnmount } from 'vue'
-import { useMessage } from 'naive-ui'
+import { ElMessage } from 'element-plus'
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import '@wangeditor/editor/dist/css/style.css'
 import { progressApi } from '../api/index.js'
@@ -62,7 +58,6 @@ const props = defineProps({
 
 const emit = defineEmits(['update:show'])
 
-const message = useMessage()
 const loading = ref(false)
 const submitting = ref(false)
 const progresses = ref([])
@@ -130,13 +125,13 @@ const fetchProgresses = async () => {
 
 const handleAddProgress = async () => {
   if (!newContent.value || newContent.value === '<p><br></p>') {
-    message.warning('请输入进展内容')
+    ElMessage.warning('请输入进展内容')
     return
   }
   submitting.value = true
   try {
     await progressApi.create(props.event.id, { content: newContent.value })
-    message.success('进展已添加')
+    ElMessage.success('进展已添加')
     newContent.value = ''
     await fetchProgresses()
   } finally {
@@ -151,14 +146,9 @@ const formatDate = (dateStr) => {
 </script>
 
 <style scoped>
-.progress-section {
-  max-height: 280px;
-  overflow-y: auto;
-}
-
 .progress-item {
   padding: 14px 0;
-  border-bottom: 1px solid #2a2a32;
+  border-bottom: 1px solid #ebeef5;
 }
 .progress-item:last-child {
   border-bottom: none;
@@ -166,13 +156,13 @@ const formatDate = (dateStr) => {
 
 .progress-time {
   font-size: 12px;
-  color: #666;
+  color: #909399;
   margin-bottom: 6px;
 }
 
 .progress-content {
   line-height: 1.7;
-  color: #e0e0e0;
+  color: #303133;
   font-size: 14px;
 }
 
@@ -185,38 +175,13 @@ const formatDate = (dateStr) => {
 .section-label {
   font-size: 13px;
   font-weight: 600;
-  color: #888;
+  color: #606266;
   margin-bottom: 10px;
 }
 
 .editor-wrapper {
-  border: 1px solid #333;
+  border: 1px solid #dcdfe6;
   border-radius: 8px;
   overflow: hidden;
-}
-
-:deep(.editor-toolbar) {
-  border-bottom: 1px solid #333 !important;
-  background-color: #222 !important;
-}
-
-:deep(.w-e-text-container) {
-  background-color: #1e1e24 !important;
-  min-height: 160px;
-}
-:deep(.w-e-text-container [data-slate-editor]) {
-  min-height: 160px !important;
-  padding: 12px !important;
-  color: #e0e0e0 !important;
-}
-:deep(.w-e-text-placeholder) {
-  color: #555 !important;
-}
-:deep(.w-e-bar-item button) {
-  color: #999 !important;
-}
-:deep(.w-e-bar-item button:hover) {
-  background-color: #333 !important;
-  color: #e0e0e0 !important;
 }
 </style>

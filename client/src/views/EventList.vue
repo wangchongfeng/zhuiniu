@@ -2,68 +2,88 @@
   <div class="app-container">
     <div class="page-header">
       <h1 class="page-title">追踪者</h1>
-      <n-button type="primary" @click="openCreateDialog">
-        <template #icon><n-icon><add-outline /></n-icon></template>
-        新增事件
-      </n-button>
+      <el-button type="primary" :icon="Plus" @click="openCreateDialog">新增事件</el-button>
     </div>
 
     <div class="search-bar">
-      <n-input
-        v-model:value="searchForm.keyword"
+      <el-input
+        v-model="searchForm.keyword"
         placeholder="搜索标题或内容"
         clearable
+        :prefix-icon="Search"
+        style="flex: 1"
         @clear="handleSearch"
         @keyup.enter="handleSearch"
-      >
-        <template #prefix>
-          <n-icon><search-outline /></n-icon>
-        </template>
-      </n-input>
+      />
 
-      <n-select
-        v-model:value="searchForm.platform"
+      <el-select
+        v-model="searchForm.platform"
         placeholder="选择平台"
         clearable
-        :options="platformSelectOptions"
-        @update:value="handleSearch"
         style="width: 160px"
-      />
+        @change="handleSearch"
+      >
+        <el-option v-for="p in platformOptions" :key="p" :label="p" :value="p" />
+      </el-select>
 
-      <n-select
-        v-model:value="searchForm.status"
+      <el-select
+        v-model="searchForm.status"
         placeholder="选择状态"
         clearable
-        :options="statusSelectOptions"
-        @update:value="handleSearch"
         style="width: 140px"
-      />
+        @change="handleSearch"
+      >
+        <el-option v-for="s in statusOptions" :key="s" :label="s" :value="s" />
+      </el-select>
 
-      <n-button @click="handleSearch">搜索</n-button>
+      <el-button @click="handleSearch">搜索</el-button>
     </div>
 
-    <div class="table-wrapper">
-      <n-data-table
-        :columns="columns"
-        :data="events"
-        :loading="loading"
-        :row-key="row => row.id"
-        :bordered="false"
-        :single-line="false"
-        striped
-        size="small"
-      />
-    </div>
+    <el-table
+      v-loading="loading"
+      :data="events"
+      stripe
+      border
+      style="width: 100%"
+      row-key="id"
+    >
+      <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip />
+      <el-table-column prop="platform" label="平台" width="100" />
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="statusTypeMap[row.status] || 'info'" size="small" disable-transitions>
+            {{ row.status }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="创建时间" width="170" sortable sort-by="created_at">
+        <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
+      </el-table-column>
+      <el-table-column label="更新时间" width="170" sortable sort-by="updated_at" :sort-orders="['ascending', 'descending']">
+        <template #default="{ row }">{{ formatDate(row.updated_at) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="220" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" text @click="openProgressDialog(row)">进展</el-button>
+          <el-button size="small" type="primary" text @click="openEditDialog(row)">编辑</el-button>
+          <el-popconfirm title="确定删除该事件？" @confirm="handleDelete(row)">
+            <template #reference>
+              <el-button size="small" type="danger" text>删除</el-button>
+            </template>
+          </el-popconfirm>
+        </template>
+      </el-table-column>
+    </el-table>
 
     <div class="pagination-wrapper">
-      <n-pagination
-        v-model:page="pagination.page"
+      <el-pagination
+        v-model:current-page="pagination.page"
         v-model:page-size="pagination.pageSize"
         :page-sizes="[20, 50, 100]"
-        :item-count="pagination.total"
-        show-size-picker
-        @update:page="handleSearch"
-        @update:page-size="handleSearch"
+        :total="pagination.total"
+        layout="total, sizes, prev, pager, next"
+        @current-change="handleSearch"
+        @size-change="handleSearch"
       />
     </div>
 
@@ -81,20 +101,15 @@
 </template>
 
 <script setup>
-import { ref, reactive, h, onMounted } from 'vue'
-import { NButton, NTag, NSpace, NPopconfirm, useMessage } from 'naive-ui'
-import { AddOutline, SearchOutline } from '@vicons/ionicons5'
+import { ref, reactive, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Plus, Search } from '@element-plus/icons-vue'
 import { eventApi } from '../api/index.js'
 import EventForm from './EventForm.vue'
 import ProgressDialog from './ProgressDialog.vue'
 
-const message = useMessage()
-
 const statusOptions = ['待跟踪', '进行中', '已结束', '无后续']
 const platformOptions = ['微博', '微信', '抖音', '知乎', '百度', '今日头条', 'B站', '小红书']
-
-const statusSelectOptions = statusOptions.map(s => ({ label: s, value: s }))
-const platformSelectOptions = platformOptions.map(p => ({ label: p, value: p }))
 
 const loading = ref(false)
 const events = ref([])
@@ -120,68 +135,11 @@ const sortState = reactive({
 })
 
 const statusTypeMap = {
-  '待跟踪': 'default',
-  '进行中': 'info',
+  '待跟踪': 'info',
+  '进行中': '',
   '已结束': 'success',
   '无后续': 'warning',
 }
-
-const columns = [
-  {
-    title: '标题',
-    key: 'title',
-    ellipsis: { tooltip: true },
-    minWidth: 180,
-  },
-  {
-    title: '平台',
-    key: 'platform',
-    width: 100,
-  },
-  {
-    title: '状态',
-    key: 'status',
-    width: 100,
-    render(row) {
-      return h(NTag, { type: statusTypeMap[row.status] || 'default', size: 'small', bordered: false }, { default: () => row.status })
-    }
-  },
-  {
-    title: '创建时间',
-    key: 'created_at',
-    width: 170,
-    sorter: true,
-    render(row) { return formatDate(row.created_at) }
-  },
-  {
-    title: '更新时间',
-    key: 'updated_at',
-    width: 170,
-    sorter: true,
-    defaultSortOrder: 'descend',
-    render(row) { return formatDate(row.updated_at) }
-  },
-  {
-    title: '操作',
-    key: 'actions',
-    width: 220,
-    fixed: 'right',
-    render(row) {
-      return h(NSpace, { size: 6 }, {
-        default: () => [
-          h(NButton, { size: 'small', quaternary: true, onClick: () => openProgressDialog(row) }, { default: () => '进展' }),
-          h(NButton, { size: 'small', type: 'primary', quaternary: true, onClick: () => openEditDialog(row) }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row),
-          }, {
-            trigger: () => h(NButton, { size: 'small', quaternary: true, type: 'error' }, { default: () => '删除' }),
-            default: () => '确定删除该事件？',
-          }),
-        ]
-      })
-    }
-  },
-]
 
 const fetchEvents = async () => {
   loading.value = true
@@ -224,7 +182,7 @@ const openProgressDialog = (row) => {
 
 const handleDelete = async (row) => {
   await eventApi.delete(row.id)
-  message.success('已删除')
+  ElMessage.success('已删除')
   fetchEvents()
 }
 
@@ -255,7 +213,7 @@ onMounted(fetchEvents)
   margin: 0;
   font-size: 24px;
   font-weight: 700;
-  color: #e0e0e0;
+  color: #303133;
 }
 
 .search-bar {
@@ -263,14 +221,6 @@ onMounted(fetchEvents)
   gap: 10px;
   align-items: center;
   margin-bottom: 16px;
-}
-.search-bar :deep(.n-input) {
-  flex: 1;
-}
-
-.table-wrapper {
-  border-radius: 10px;
-  overflow: hidden;
 }
 
 .pagination-wrapper {
@@ -282,7 +232,5 @@ onMounted(fetchEvents)
 @media (max-width: 768px) {
   .app-container { padding: 16px; }
   .search-bar { flex-wrap: wrap; }
-  .search-bar :deep(.n-input) { min-width: 100%; }
-  .search-bar :deep(.n-select) { width: 100% !important; }
 }
 </style>

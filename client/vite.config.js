@@ -14,9 +14,8 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: [
-      'naive-ui',
+      'element-plus',
       'vue',
-      '@vicons/ionicons5',
       'axios',
     ],
   },

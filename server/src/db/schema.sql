@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS progresses (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE INDEX idx_events_status ON events(status);
-CREATE INDEX idx_events_platform ON events(platform);
-CREATE INDEX idx_events_updated_at ON events(updated_at DESC);
-CREATE INDEX idx_progresses_event_id ON progresses(event_id);
+CREATE INDEX IF NOT EXISTS idx_events_status ON events(status);
+CREATE INDEX IF NOT EXISTS idx_events_platform ON events(platform);
+CREATE INDEX IF NOT EXISTS idx_events_updated_at ON events(updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_progresses_event_id ON progresses(event_id);
